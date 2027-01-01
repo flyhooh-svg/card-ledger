@@ -21,7 +21,7 @@
 :root{--ink:#1F2A44;--sub:#6B7489;--blue:#4F63B8;--soft:#E8EAFE;--line:#DDE2EE;--band:#F3F4FD;--paper:#FDFCFA;--mute:#A3AABB;--red:#B6534A;--pad:20px}
 body{color-scheme:light;margin:0;background:#E9EBF1;color:var(--ink);font:400 13px/20px -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;font-variant-numeric:inherit;color:inherit}
-button{border:0;background:none;padding:0;cursor:pointer;white-space:nowrap}
+button{border:0;background:none;padding:0;cursor:pointer;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :focus-visible{outline:2px solid #8E9BE0;outline-offset:2px}
 [hidden]{display:none!important}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--paper);position:relative;padding-top:env(safe-area-inset-top);padding-bottom:calc(88px + env(safe-area-inset-bottom))}
