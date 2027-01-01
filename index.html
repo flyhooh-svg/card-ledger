@@ -105,7 +105,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .tag{display:inline-block;background:var(--soft);color:var(--blue);border-radius:6px;padding:0 6px;font-size:11px;line-height:18px;margin-left:6px;white-space:nowrap}
 .foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:20px 0 calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;background:linear-gradient(#FDFCFA00,var(--paper) 36%);pointer-events:none}
 .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 24px;border-radius:22px;background:var(--soft);color:var(--blue);font-size:14px;font-weight:600}
-.pill.widget{background:#fff;border:1px solid #CFD5E5;color:#586580;font-weight:500;padding:0 19px;gap:7px}.widget svg{stroke-width:1.45}
+.foot.wide{padding:16px var(--pad) calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#FDFCFA00,var(--paper) 20px)}
+.pill.widget{width:100%;height:48px;justify-content:center;border-radius:13px;background:var(--band);color:var(--ink);font-weight:500;gap:9px}.widget svg{stroke-width:1.45;color:var(--blue)}.pill.widget:active{background:var(--soft)}
 /* 표에서 바로 적기 */
 #app.padded{padding-bottom:420px}
 .row .editing{position:relative;isolation:isolate;color:var(--blue);font-weight:600}
@@ -308,7 +309,7 @@ function monthSum(records,y,m){
     const kind=(r.months||1)>1?'inst':'lump';
     t[kind]+=v;
     (t.cards[r.card]??={lump:0,inst:0})[kind]+=v;
-    t.cats[r.cat]=(t.cats[r.cat]||0)+v;
+    if(!(r.months>1)) t.cats[r.cat]=(t.cats[r.cat]||0)+v; // 한도에는 할부를 세지 않는다.
   }
   return t;
 }
@@ -382,8 +383,8 @@ const noteBox=()=>`<div id="note" class="msg" role="status"${note?'':' hidden'}>
 function showNote(){ const n=document.getElementById('note'); if(n){ n.textContent=note; n.hidden=!note; } }
 const subHead=t=>`<div class="head"><button class="icon" id="back" data-do="back" aria-label="뒤로">${svg(I.left)}</button><h1>${esc(t)}</h1></div>`;
 const formHead=(t,act)=>`<div class="head form"><button class="cancel" id="back" data-do="back">취소</button><h1>${esc(t)}</h1><button class="save" id="save" data-do="${act}">저장</button></div>`;
-const addPill=(more='',above='')=>`<div class="foot${above?' col':''}">${above}<button class="pill" id="add" data-do="add">${svg(I.plus,16)}지출 적기</button>${more}</div>`;
-const WIDGET_BTN='<button class="pill widget" id="toWidget" data-do="widget"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="6" rx="1.8"/><rect x="2" y="11" width="5.5" height="5" rx="1.5"/><rect x="10.5" y="11" width="5.5" height="5" rx="1.5"/></svg>위젯에 반영</button>';
+const addPill=(above='')=>`<div class="foot${above?' col':''}">${above}<button class="pill" id="add" data-do="add">${svg(I.plus,16)}지출 적기</button></div>`;
+const WIDGET_BTN='<div class="foot wide"><button class="pill widget" id="toWidget" data-do="widget"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="6" rx="1.8"/><rect x="2" y="11" width="5.5" height="5" rx="1.5"/><rect x="10.5" y="11" width="5.5" height="5" rx="1.5"/></svg>위젯에 반영</button></div>';
 const bigSum=n=>`<p class="sum${comma(n).length>11?' long':''}">${comma(n)}원</p>`;
 const cells=v=>`<span class="lump${size(v.lump)}${zero(v.lump)}">${comma(v.lump)}</span><span class="slash">/</span><span class="inst${size(v.inst)}${zero(v.inst)}">${comma(v.inst)}</span><span class="tot${size(v.lump+v.inst)}${zero(v.lump+v.inst)}">${comma(v.lump+v.inst)}</span>`;
 /* 일시불과 할부금 칸은 누르면 바로 적고, 카드 이름과 합계는 내역을 연다. */
@@ -410,7 +411,7 @@ function homeView(){
     <div class="row all"><span class="name">합계</span>${cells(t)}</div></section>
   <section><div class="bar"><h2>한도</h2><button class="link" id="editLimits" data-do="limits">금액 설정</button></div>
     ${LIMIT_CATS.map(k=>{ const v=t.cats[k]||0, l=Number(settings.limits[k])||0, over=l>0&&v>l, max=l?comma(l):'한도 없음', n=(comma(v)+max).length;
-      return `<div class="limit"><b>${k}</b><div class="track"><i style="width:${l?Math.min(100,v/l*100):0}%;background:${over?'#DB8780':TONE[k]}"></i></div><span class="over${comma(v-l).length>9?' xs':''}">${over?comma(v-l)+' 초과':''}</span><span class="amount${n>20?' xs':n>18?' s':n>16?' m':''}">${comma(v)}<span class="sub">/${max}</span></span></div>`; }).join('')}</section>`+(S.pad?padView():addPill(WIDGET_BTN))+sheet();
+      return `<div class="limit"><b>${k}</b><div class="track"><i style="width:${l?Math.min(100,v/l*100):0}%;background:${over?'#DB8780':TONE[k]}"></i></div><span class="over${comma(v-l).length>9?' xs':''}">${over?comma(v-l)+' 초과':''}</span><span class="amount${n>20?' xs':n>18?' s':n>16?' m':''}">${comma(v)}<span class="sub">/${max}</span></span></div>`; }).join('')}</section>`+(S.pad?padView():WIDGET_BTN)+sheet();
 }
 /* ---------- 표에서 바로 적기 ---------- */
 const PAD_MAX=999999999, TERMS=[2,3,6,10,12], DOTS={'식비':'#DB8780','쇼핑':'#AF9BD3','주유':'#82B6CD','기타':'#A6CDB3'};
@@ -518,7 +519,7 @@ function cardView(){
   return subHead(c?.id===PHONE.id?c.name:(c?.name||'')+'카드')+(S.plan?'':noteBox())+`<section class="plain" style="text-align:center">${cardPic(c,'big')}
     <h2>${title()} 지출</h2><div id="cardSum">${cardSum(v)}</div></section>
   <section><div class="bar"><h2>내역</h2>${list.length?'<small>왼쪽으로 밀면 삭제</small>':''}</div>${list.length?list.map(r=>{ const p=parts(r.date), id=esc(r.id);
-    return `<div class="swipe${S.open===r.id?' open':''}" data-id="${esc(r.id)}"><button class="remove" id="x-${esc(r.id)}" data-do="remove" data-v="${esc(r.id)}" aria-label="${esc(r.memo)} 삭제">삭제</button><button class="item" id="r-${esc(r.id)}" data-do="edit" data-v="${esc(r.id)}"><span class="sub" id="d-${id}">${p.m}/${p.d}</span><span>${esc(r.memo)}${r.months>1?`<span class="tag" id="t-${id}" data-do="plan" data-v="${id}">${termName(r)}</span>`:''}</span><span id="v-${id}">${comma(share(r,S.y,S.m))}</span></button></div>`; }).join(''):'<p class="sub">이 달에 적은 지출이 없어요.</p>'}</section>`+(S.plan?planView():addPill('',S.undo?`<div class="receipt"><span role="status">${esc(S.undo.label)}</span><button id="undo" data-do="undo">되돌리기</button></div>`:''));
+    return `<div class="swipe${S.open===r.id?' open':''}" data-id="${esc(r.id)}"><button class="remove" id="x-${esc(r.id)}" data-do="remove" data-v="${esc(r.id)}" aria-label="${esc(r.memo)} 삭제">삭제</button><button class="item" id="r-${esc(r.id)}" data-do="edit" data-v="${esc(r.id)}"><span class="sub" id="d-${id}">${p.m}/${p.d}</span><span>${esc(r.memo)}${r.months>1?`<span class="tag" id="t-${id}" data-do="plan" data-v="${id}">${termName(r)}</span>`:''}</span><span id="v-${id}">${comma(share(r,S.y,S.m))}</span></button></div>`; }).join(''):'<p class="sub">이 달에 적은 지출이 없어요.</p>'}</section>`+(S.plan?planView():addPill(S.undo?`<div class="receipt"><span role="status">${esc(S.undo.label)}</span><button id="undo" data-do="undo">되돌리기</button></div>`:''));
 }
 /* ---------- 내역에서 할부 개월 고치기 ---------- */
 /* 보고 있는 달이 몇 번째 납입인지 */
