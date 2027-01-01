@@ -309,7 +309,7 @@ function monthSum(records,y,m){
     const kind=(r.months||1)>1?'inst':'lump';
     t[kind]+=v;
     (t.cards[r.card]??={lump:0,inst:0})[kind]+=v;
-    if(!(r.months>1)) t.cats[r.cat]=(t.cats[r.cat]||0)+v; // 한도에는 할부를 세지 않는다.
+    if(kind==='lump'&&r.card!=='phone') t.cats[r.cat]=(t.cats[r.cat]||0)+v; // 한도에는 할부와 핸드폰 결제를 세지 않는다.
   }
   return t;
 }
