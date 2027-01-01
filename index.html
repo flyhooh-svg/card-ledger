@@ -84,8 +84,9 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:48px;text-align:start;border-bottom:1px solid var(--line);padding:8px 0;white-space:normal}
 .item span:nth-child(2){overflow-wrap:anywhere}.item span:last-child{font-weight:500}
 .tag{display:inline-block;background:var(--soft);color:var(--blue);border-radius:6px;padding:0 6px;font-size:11px;line-height:18px;margin-left:6px;white-space:nowrap}
-.foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:20px 0 calc(20px + env(safe-area-inset-bottom));display:grid;place-items:center;background:linear-gradient(#FDFCFA00,var(--paper) 36%);pointer-events:none}
+.foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:20px 0 calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;background:linear-gradient(#FDFCFA00,var(--paper) 36%);pointer-events:none}
 .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 24px;border-radius:22px;background:var(--soft);color:var(--blue);font-size:14px;font-weight:600}
+.pill.widget{background:#fff;border:1px solid #CFD5E5;color:#586580;font-weight:500;padding:0 19px;gap:7px}.widget svg{stroke-width:1.45}
 /* 지출 적기 */
 .text{display:block;width:100%;height:52px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0;font-size:20px;font-weight:500;letter-spacing:-.4px;caret-color:var(--blue)}
 .text:focus{outline:none;border-color:var(--blue)}
@@ -239,7 +240,16 @@ function monthSum(records,y,m){
   }
   return t;
 }
-window.ledger={parseLine,share,monthSum,DEFAULTS};
+/* 홈 화면 위젯(Scriptable의 CardLedger)에 넘길 합계. 이번 달부터 12달치이고 내역과 메모는 넣지 않는다. */
+function widgetData(records,cards,now){
+  const list=cards.slice(0,8), m={};
+  for(let i=0;i<12;i++){
+    const k=now.y*12+now.m-1+i, y=Math.floor(k/12), mo=k%12+1, t=monthSum(records,y,mo);
+    m[y+'-'+pad(mo)]={t:[t.lump,t.inst],c:list.map(c=>{ const v=t.cards[c.id]; return v?[v.lump,v.inst]:[0,0]; })};
+  }
+  return {v:1,c:list.map(c=>[c.id==='phone'&&c.name===PHONE.name?'핸드폰':c.name,color(c.color),c.id==='phone'?1:0]),m};
+}
+window.ledger={parseLine,share,monthSum,DEFAULTS,widgetData};
 
 /* ---------- 상태와 저장 ---------- */
 const app=document.getElementById('app');
@@ -297,7 +307,8 @@ const noteBox=()=>`<div id="note" class="msg" role="status"${note?'':' hidden'}>
 function showNote(){ const n=document.getElementById('note'); if(n){ n.textContent=note; n.hidden=!note; } }
 const subHead=t=>`<div class="head"><button class="icon" id="back" data-do="back" aria-label="뒤로">${svg(I.left)}</button><h1>${esc(t)}</h1></div>`;
 const formHead=(t,act)=>`<div class="head form"><button class="cancel" id="back" data-do="back">취소</button><h1>${esc(t)}</h1><button class="save" id="save" data-do="${act}">저장</button></div>`;
-const addPill=()=>`<div class="foot"><button class="pill" id="add" data-do="add">${svg(I.plus,16)}지출 적기</button></div>`;
+const addPill=(more='')=>`<div class="foot"><button class="pill" id="add" data-do="add">${svg(I.plus,16)}지출 적기</button>${more}</div>`;
+const WIDGET_BTN='<button class="pill widget" id="toWidget" data-do="widget"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="6" rx="1.8"/><rect x="2" y="11" width="5.5" height="5" rx="1.5"/><rect x="10.5" y="11" width="5.5" height="5" rx="1.5"/></svg>위젯에 반영</button>';
 const bigSum=n=>`<p class="sum${comma(n).length>11?' long':''}">${comma(n)}원</p>`;
 const cells=v=>`<span class="lump${size(v.lump)}${zero(v.lump)}">${comma(v.lump)}</span><span class="slash">/</span><span class="inst${size(v.inst)}${zero(v.inst)}">${comma(v.inst)}</span><span class="tot${size(v.lump+v.inst)}${zero(v.lump+v.inst)}">${comma(v.lump+v.inst)}</span>`;
 const isNow=()=>S.y===today().y&&S.m===today().m;
@@ -320,7 +331,7 @@ function homeView(){
     <div class="row all"><span class="name">합계</span>${cells(t)}</div></section>
   <section><div class="bar"><h2>한도</h2><button class="link" id="editLimits" data-do="limits">금액 설정</button></div>
     ${LIMIT_CATS.map(k=>{ const v=t.cats[k]||0, l=Number(settings.limits[k])||0, over=l>0&&v>l, max=l?comma(l):'한도 없음', n=(comma(v)+max).length;
-      return `<div class="limit"><b>${k}</b><div class="track"><i style="width:${l?Math.min(100,v/l*100):0}%;background:${over?'#DB8780':TONE[k]}"></i></div><span class="over${comma(v-l).length>9?' xs':''}">${over?comma(v-l)+' 초과':''}</span><span class="amount${n>20?' xs':n>18?' s':n>16?' m':''}">${comma(v)}<span class="sub">/${max}</span></span></div>`; }).join('')}</section>`+addPill()+sheet();
+      return `<div class="limit"><b>${k}</b><div class="track"><i style="width:${l?Math.min(100,v/l*100):0}%;background:${over?'#DB8780':TONE[k]}"></i></div><span class="over${comma(v-l).length>9?' xs':''}">${over?comma(v-l)+' 초과':''}</span><span class="amount${n>20?' xs':n>18?' s':n>16?' m':''}">${comma(v)}<span class="sub">/${max}</span></span></div>`; }).join('')}</section>`+addPill(WIDGET_BTN)+sheet();
 }
 /* ---------- 백업과 복원 ---------- */
 const LAST='card-ledger-backup-at';
@@ -452,6 +463,7 @@ const acts={
   back:()=>{ if(!busy) back(); },
   menu:()=>{ S.menu=S.menu?null:'menu'; S.file=null; S.cal=false; render(); document.getElementById(S.menu?'sheet':'menuBtn')?.focus({preventScroll:true}); },
   backup:()=>{ backup(); },
+  widget:()=>{ location.href='scriptable:///run/CardLedger?data='+encodeURIComponent(JSON.stringify(widgetData(records,settings.cards,today()))); },
   restore:()=>{
     try{ store.replace(S.file.docs); }
     catch{ S.menu=null; S.file=null; note='저장 공간이 부족해 복원하지 못했어요. 지금 기록은 그대로예요.'; render(); return; }
