@@ -33,6 +33,9 @@ h1,h2{font-size:15px;font-weight:600;line-height:24px}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .head{display:flex;align-items:center;height:72px;padding:0 var(--pad)}
 .head h1{white-space:nowrap}.head .month{font-size:22px;line-height:28px;margin-right:6px}
+.head .month{position:relative}.head .month small{position:absolute;left:1px;bottom:100%;font-size:11px;line-height:13px;font-weight:500;color:var(--sub)}
+.head .payday{flex:none;white-space:nowrap;letter-spacing:-.2px;display:flex;align-items:center;gap:5px;margin:0 6px 0 4px;color:var(--ink);font-size:13px;font-weight:500;line-height:20px}
+.head .payday svg{flex:none;color:var(--blue);stroke-width:1.6}
 .head .gap{flex:1}
 .icon,.round{width:40px;height:44px;display:grid;place-items:center;flex:none}
 .round svg{width:28px;height:28px;padding:6px;border-radius:50%;background:var(--soft);color:var(--blue)}
@@ -371,6 +374,9 @@ const color=c=>COLORS[Math.abs(c||0)%COLORS.length];
 const cardPic=(c,cls='')=>c?.id===PHONE.id?`<span class="phone ${cls}" style="--c:${color(c.color)}" aria-hidden="true"><i></i></span>`:`<span class="card ${cls}" style="--c:${color(c?.color)}" aria-hidden="true"></span>`;
 const size=n=>{ const l=comma(n).length; return l<=9?'':l<=10?' m':l<=11?' s':' xs'; };
 const zero=n=>n?'':' zero';
+/* 카드값은 쓴 달의 다음 달 12일에 빠져나간다. */
+const PAYDAY=12;
+const payday=()=>`<span class="payday"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="3"/><path d="M6.5 2v4m7-4v4m-11 2.5h15"/><circle cx="7" cy="13" r="1.5" fill="currentColor" stroke="none"/></svg>${S.m%12+1}월 ${PAYDAY}일 출금</span>`;
 const title=()=>(S.y===today().y?'':S.y+'년 ')+S.m+'월';
 const noteBox=()=>`<div id="note" class="msg" role="status"${note?'':' hidden'}>${esc(note)}</div>`;
 function showNote(){ const n=document.getElementById('note'); if(n){ n.textContent=note; n.hidden=!note; } }
@@ -387,7 +393,7 @@ const cardRow=(c,v)=>{ const id=esc(c.id), n=esc(c.name), sum=v.lump+v.inst;
 const isNow=()=>S.y===today().y&&S.m===today().m;
 
 function homeView(){
-  const head=`<div class="head"><h1 class="month">${title()}</h1>
+  const head=`<div class="head"><h1 class="month">${S.y===today().y?'':`<small>${S.y}년 </small>`}${S.m}월</h1>${payday()}
     <button class="round" id="calBtn" data-do="cal" aria-label="달력 열기" aria-expanded="${S.cal}">${svg(I.plus)}</button><span class="gap"></span>
     <button class="icon" id="prev" data-do="step" data-v="-1" aria-label="이전 달">${svg(I.left)}</button>
     <button class="icon" id="next" data-do="step" data-v="1" aria-label="다음 달">${svg(I.right)}</button>
