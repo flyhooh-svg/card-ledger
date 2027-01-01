@@ -135,6 +135,27 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .keys .quick{font-size:13px;font-weight:500;color:var(--blue)}
 .quick::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--line)}
 .keys svg{stroke-width:1.6}
+/* 내역에서 할부 개월 고치기 */
+#app.planned{padding-bottom:440px}
+.item .tag{position:relative}
+.item .tag::before{content:"";position:absolute;inset:-13px -4px}
+.item .tag.on{outline:1px solid var(--blue);outline-offset:-1px;font-weight:600}
+.plan header strong{font-size:15px}
+.plan header small{margin-left:-3px}
+.plan .terms{height:54px;gap:10px;justify-content:center;color:var(--ink);font-size:13px}
+.plan .count{width:72px;height:44px;border-radius:22px;border:1px solid var(--line);font-size:15px;font-weight:500;color:var(--ink);gap:0}
+.plan .count::after{content:none}
+.plan .count.on{background:var(--soft);color:var(--ink);border-color:var(--line);font-weight:500}
+.plan .count.on::after{content:"";position:static;inset:auto;width:2px;height:18px;background:var(--blue);margin:0 -4px 0 2px;border-radius:1px;animation:blink 1.1s step-end infinite}
+.plan .terms .divider{margin:0 6px;color:var(--mute)}
+.plan .hint{text-align:center}
+.plan .pair{border:0;align-items:center;padding:8px 0 6px}
+.plan .figure{margin-left:5px}
+.plan .keys{grid-template-columns:repeat(3,minmax(44px,1fr));gap:6px;margin:4px 0 0;padding-top:5px}
+.plan .keys button{height:44px;border-radius:12px;background:var(--band);font-size:18px;font-weight:500}
+.plan .keys button:active{background:var(--soft);color:var(--blue);font-weight:600}
+.plan .keys button.erase{background:none;color:var(--sub);font-size:13px}
+.plan .keys button.erase:active{color:var(--blue)}
 /* 지출 적기 */
 .text{display:block;width:100%;height:52px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0;font-size:20px;font-weight:500;letter-spacing:-.4px;caret-color:var(--blue)}
 .text:focus{outline:none;border-color:var(--blue)}
@@ -486,18 +507,60 @@ function calendar(){
 }
 function cardView(){
   const c=settings.cards.find(x=>x.id===S.card), v=monthSum(records,S.y,S.m).cards[S.card]||{lump:0,inst:0};
+  if(S.plan&&!records.some(r=>r.id===S.plan.id)) S.plan=null;
   const list=records.filter(r=>r.card===S.card&&share(r,S.y,S.m)>0).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
-  return subHead(c?.id===PHONE.id?c.name:(c?.name||'')+'카드')+noteBox()+`<section class="plain" style="text-align:center">${cardPic(c,'big')}
-    <h2>${title()} 지출</h2>${bigSum(v.lump+v.inst)}<p class="sub">일시불 ${comma(v.lump)} / 할부 ${comma(v.inst)}</p></section>
-  <section><div class="bar"><h2>내역</h2>${list.length?'<small>왼쪽으로 밀면 삭제</small>':''}</div>${list.length?list.map(r=>{ const p=parts(r.date), k=(S.y*12+S.m)-(p.y*12+p.m)+1;
-    return `<div class="swipe${S.open===r.id?' open':''}" data-id="${esc(r.id)}"><button class="remove" id="x-${esc(r.id)}" data-do="remove" data-v="${esc(r.id)}" aria-label="${esc(r.memo)} 삭제">삭제</button><button class="item" id="r-${esc(r.id)}" data-do="edit" data-v="${esc(r.id)}"><span class="sub">${p.m}/${p.d}</span><span>${esc(r.memo)}${r.months>1?`<span class="tag">${k===1?`할부 ${Number(r.months)}개월`:`할부 ${k}/${Number(r.months)}`}</span>`:''}</span><span>${comma(share(r,S.y,S.m))}</span></button></div>`; }).join(''):'<p class="sub">이 달에 적은 지출이 없어요.</p>'}</section>`+addPill('',S.undo?`<div class="receipt"><span role="status">${esc(S.undo.label)}</span><button id="undo" data-do="undo">되돌리기</button></div>`:'');
+  return subHead(c?.id===PHONE.id?c.name:(c?.name||'')+'카드')+(S.plan?'':noteBox())+`<section class="plain" style="text-align:center">${cardPic(c,'big')}
+    <h2>${title()} 지출</h2><div id="cardSum">${cardSum(v)}</div></section>
+  <section><div class="bar"><h2>내역</h2>${list.length?'<small>왼쪽으로 밀면 삭제</small>':''}</div>${list.length?list.map(r=>{ const p=parts(r.date), id=esc(r.id);
+    return `<div class="swipe${S.open===r.id?' open':''}" data-id="${esc(r.id)}"><button class="remove" id="x-${esc(r.id)}" data-do="remove" data-v="${esc(r.id)}" aria-label="${esc(r.memo)} 삭제">삭제</button><button class="item" id="r-${esc(r.id)}" data-do="edit" data-v="${esc(r.id)}"><span class="sub" id="d-${id}">${p.m}/${p.d}</span><span>${esc(r.memo)}${r.months>1?`<span class="tag" id="t-${id}" data-do="plan" data-v="${id}">${termName(r)}</span>`:''}</span><span id="v-${id}">${comma(share(r,S.y,S.m))}</span></button></div>`; }).join(''):'<p class="sub">이 달에 적은 지출이 없어요.</p>'}</section>`+(S.plan?planView():addPill('',S.undo?`<div class="receipt"><span role="status">${esc(S.undo.label)}</span><button id="undo" data-do="undo">되돌리기</button></div>`:''));
+}
+/* ---------- 내역에서 할부 개월 고치기 ---------- */
+/* 보고 있는 달이 몇 번째 납입인지 */
+const turn=r=>{ const p=parts(r.date); return (S.y*12+S.m)-(p.y*12+p.m)+1; };
+const termName=r=>turn(r)===1?`할부 ${Number(r.months)}개월`:`할부 ${turn(r)}/${Number(r.months)}`;
+const cardSum=v=>`${bigSum(v.lump+v.inst)}<p class="sub">일시불 ${comma(v.lump)} / 할부 ${comma(v.inst)}</p>`;
+const planRec=()=>records.find(r=>r.id===S.plan.id);
+const planOk=()=>{ const p=S.plan; return p.total>=2&&p.total<=60&&p.paid>=1&&p.paid<=p.total; };
+/* 납입 개월을 바꾸면 보는 달이 그 회차가 되도록 결제한 달을 옮긴다. 날은 그대로 두고, 그 달에 없는 날이면 말일로 한다. */
+function planned(){
+  const r=planRec(), q=parts(r.date), i=S.y*12+S.m-S.plan.paid, y=Math.floor(i/12), m=i%12+1;
+  return {...r,months:S.plan.total,date:iso(y,m,Math.min(q.d,new Date(y,m,0).getDate()))};
+}
+function planView(){
+  const r=planRec(), box=(k,label)=>`<button class="count" id="plan-${k}" data-do="planBox" data-v="${k}" aria-label="${label}"></button>`, key=(k,name,cls='',label='')=>`<button${cls?` class="${cls}"`:''} data-do="planKey" data-v="${k}"${label?` aria-label="${label}"`:''}>${name}</button>`;
+  return `<aside class="pad plan" id="plan" role="dialog" aria-label="할부 개월 수정">${noteBox()}<header><strong>${esc(r.memo||r.cat)} · 할부</strong><small>총 ${comma(r.amount)}원</small><button class="save" id="save" data-do="savePlan">저장</button></header>
+  <div class="terms">납입 ${box('paid','납입 개월')} <span class="divider">/</span> 총 ${box('total','총 할부 개월')} 개월</div>
+  <p class="cap2 hint" id="planHint" role="status"></p><div class="pair"><div id="planTerm"></div><div>한 달<span class="figure blue" id="planShare"></span></div></div>
+  <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>key(n,n)).join('')}${key('clear','비움','erase')}${key(0,0)}${key('del',ERASE,'erase','지우기')}</div></aside>`;
+}
+/* 숫자를 누를 때 바뀌는 곳만 고친다. 개월수가 맞을 때만 내역에 미리 보여 준다. */
+function syncPlan(){
+  const p=S.plan, $=i=>document.getElementById(i), ok=planOk(), old=planRec(), r=ok?planned():old, a=parts(r.date), i=a.y*12+a.m-1+r.months-1, y=Math.floor(i/12), m=i%12+1;
+  for(const k of ['paid','total']){ const b=$('plan-'+k); b.textContent=p[k]||''; b.classList.toggle('on',p.on===k); b.setAttribute('aria-pressed',p.on===k); }
+  $('planHint').textContent=!p.paid||!p.total?'개월수를 적어 주세요.':p.total<2||p.total>60?'총 개월은 2~60개월까지 적을 수 있어요.':!ok?'납입 개월이 총 개월보다 많아요.':`${S.m}월 납입 포함 · `+(p.total===p.paid?'마지막 납입':p.total-p.paid+'개월 남음');
+  $('planTerm').textContent=ok?`${a.y}년 ${a.m}월 – ${y===a.y?'':y+'년 '}${m}월`:'–';
+  const mine=share(r,S.y,S.m); $('planShare').textContent=ok?comma(mine)+'원':'–';
+  for(const e of document.querySelectorAll('.tag')) e.classList.toggle('on',e.dataset.v===p.id);
+  $('d-'+p.id).textContent=a.m+'/'+a.d; $('t-'+p.id).textContent=termName(r); $('v-'+p.id).textContent=comma(mine);
+  $('cardSum').innerHTML=cardSum(monthSum(records.map(x=>x===old?r:x),S.y,S.m).cards[S.card]||{lump:0,inst:0});
+  lock();
+}
+/* 고치는 줄이 창에 가리지 않게 올린다. */
+function showPlanRow(){ const by=document.getElementById('r-'+S.plan.id).getBoundingClientRect().bottom+8-document.getElementById('plan').getBoundingClientRect().top; if(by>0) scrollBy(0,by); }
+function closePlan(){ const y=S.plan.from; S.plan=null; if(!busy) note=''; render(); scrollTo(0,y); }
+/* 칸을 고른 뒤 처음 누른 숫자는 있던 숫자를 대신한다. */
+function pressPlan(k){
+  const p=S.plan; let n=p[p.on];
+  if(k==='clear') n=0; else if(k==='del') n=Math.floor(n/10); else n=p.fresh?Number(k):n*10+Number(k);
+  if(n>99) return;
+  p[p.on]=n; p.fresh=false; syncPlan();
 }
 function openRow(id){ S.open=id; for(const e of document.querySelectorAll('.swipe')){ e.classList.remove('drag'); e.style.removeProperty('--x'); e.classList.toggle('open',e.dataset.id===id); } }
 /* 옆으로 미는 것만 잡고, 위아래로 움직이면 화면 넘기기에 맡긴다. */
 let drag=null, swiped=false;
 app.addEventListener('pointerdown',e=>{
   swiped=false; drag=null;
-  const item=e.target.closest('.swipe .item'); if(!item||busy||!e.isPrimary||e.button) return;
+  const item=e.target.closest('.swipe .item'); if(!item||S.plan||busy||!e.isPrimary||e.button) return;
   const row=item.parentElement; drag={row,item,x:e.clientX,y:e.clientY,from:row.classList.contains('open')?76:0,now:null};
 });
 app.addEventListener('pointermove',e=>{
@@ -558,18 +621,19 @@ function lock(){
   if(S.view==='cards'){ const n=S.form.map(c=>cleanName(c.name)); ok=n.length>0&&!n.includes('')&&new Set(n).size===n.length&&settingsSure; }
   if(S.view==='limits') ok=settingsSure;
   if(S.view==='home'&&S.pad) ok=S.pad.amount>0;
+  if(S.view==='card'&&S.plan) ok=planOk();
   b.disabled=busy||!ok; b.textContent=busy?'저장 중':'저장';
 }
 function render(){
   const id=document.activeElement?.id;
   app.innerHTML={home:homeView,card:cardView,edit:editView,limits:limitsView,cards:cardsView}[S.view]();
-  app.classList.toggle('padded',S.view==='home'&&!!S.pad);
-  if(S.view==='edit') syncEdit(); else if(S.view==='home'&&S.pad&&document.getElementById('pad')) syncPad(); else lock();
+  app.classList.toggle('padded',S.view==='home'&&!!S.pad); app.classList.toggle('planned',S.view==='card'&&!!S.plan);
+  if(S.view==='edit') syncEdit(); else if(S.view==='home'&&S.pad&&document.getElementById('pad')) syncPad(); else if(S.view==='card'&&S.plan) syncPlan(); else lock();
   if(id) document.getElementById(id)?.focus({preventScroll:true});
 }
 /* 적는 중인 화면은 다른 기기의 변경이 와도 다시 그리지 않는다. */
 function refresh(){ if(S.view==='home'||S.view==='card') render(); else showNote(); }
-function go(view,more){ Object.assign(S,{view,cal:false,menu:null,file:null,pad:null,open:null,undo:null},more); if(!busy) note=''; render(); scrollTo(0,0); }
+function go(view,more){ Object.assign(S,{view,cal:false,menu:null,file:null,pad:null,plan:null,open:null,undo:null},more); if(!busy) note=''; render(); scrollTo(0,0); }
 function openDraft(d){ go('edit',{from:S.view==='card'?'card':'home',draft:d}); if(!d.id) document.getElementById('text').focus(); }
 function shift(n){ const k=S.y*12+S.m-1+n; S.y=Math.floor(k/12); S.m=k%12+1; }
 const back=()=>go(S.view==='edit'?S.from||'home':'home',{draft:null,form:null});
@@ -605,6 +669,18 @@ const acts={
     if(!db){ note='저장된 기록을 읽지 못해 지금은 저장할 수 없어요.'; showNote(); return; }
     const rec={date:padDate(),card:p.card,cat:p.cat,months:padMonths(),amount:p.amount,memo:p.cat,text:comma(p.amount),at:Date.now()};
     write(()=>db.collection('records').doc().set(rec),closePad);
+  },
+  plan:v=>{
+    const r=records.find(x=>x.id===v); if(!r||busy) return;
+    S.plan={id:v,paid:turn(r),total:Number(r.months),on:'paid',fresh:true,from:S.plan?S.plan.from:scrollY};
+    render(); showPlanRow();
+  },
+  planBox:v=>{ if(!busy){ S.plan.on=v; S.plan.fresh=true; syncPlan(); } },
+  planKey:v=>{ if(!busy) pressPlan(v); },
+  savePlan:()=>{
+    if(!planOk()) return;
+    const {id,...data}=planned();
+    write(()=>db.doc('records/'+id).set(data),closePlan);
   },
   edit:v=>{ const r=records.find(x=>x.id===v); if(r) openDraft({id:r.id,at:r.at,text:r.text,base:r.date,card:r.card,cat:r.cat,months:r.months,date:r.date}); },
   pickCard:v=>{ S.draft.card=v; syncEdit(); },
@@ -645,6 +721,7 @@ const acts={
 app.addEventListener('click',e=>{ const b=e.target.closest('[data-do]');
   /* 숫자판 바깥을 누르면 닫기만 한다. */
   if(S.pad&&!e.target.closest('.pad,[data-do=pad]')){ if(!busy) closePad(); return; }
+  if(S.plan&&!e.target.closest('.pad,[data-do=plan]')){ if(!busy) closePlan(); return; }
   /* 밀고 난 손가락 떼기는 누르기가 아니다. 열린 줄이 있으면 내역을 눌러도 닫기만 한다. */
   if(swiped&&e.detail&&e.target.closest('.swipe')&&b?.dataset.do!=='remove') return;
   if(S.open&&b?.dataset.do!=='remove'){ openRow(null); if(e.target.closest('.swipe')) return; }
@@ -670,6 +747,7 @@ app.addEventListener('input',e=>{
 /* 컴퓨터에서는 날짜 글자를 눌러도 달력이 열리게 한다. */
 app.addEventListener('click',e=>{ if(e.target.id==='fDate') try{ e.target.showPicker(); }catch{} });
 addEventListener('keydown',e=>{ if(S.pad&&!busy&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.target.tagName!=='SELECT'){ if(e.key==='Escape') closePad(); else if(/^\d$/.test(e.key)) pressKey(e.key); else if(e.key==='Backspace'){ e.preventDefault(); pressKey('del'); } }
+  if(S.plan&&!busy&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ if(e.key==='Escape') closePlan(); else if(/^\d$/.test(e.key)) pressPlan(e.key); else if(e.key==='Backspace'){ e.preventDefault(); pressPlan('del'); } }
   if(e.key==='Escape'&&S.cal) acts.cal(); if(e.key==='Escape'&&S.menu) acts.menu(); if(e.key==='Enter'&&e.target.id==='text'&&!e.isComposing) e.target.blur(); });
 
 function start(saved){ if(saved&&saved.view) S={...S,...saved}; render(); connect(); }
