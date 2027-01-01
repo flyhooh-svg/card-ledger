@@ -135,11 +135,12 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .dots{fill:currentColor;stroke:none}
 .dim{position:fixed;inset:0;background:#1f2a4426;z-index:4}
 .sheet{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:8px var(--pad) calc(16px + env(safe-area-inset-bottom));background:var(--paper);border-radius:24px 24px 0 0}
+.sheet:focus{outline:none}
 .sheet::before{content:"";display:block;width:36px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 12px}
 .act{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:72px;text-align:start;border-bottom:1px solid var(--line);cursor:pointer}
 .act svg{color:var(--blue);stroke-width:1.6;flex:none}.act b{display:block;font-size:14px;font-weight:600}.act small{font-size:12px;color:var(--sub)}
 .act input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
-.act:focus-within{outline:2px solid #8E9BE0;border-radius:6px}
+.act:focus-visible,.act:has(:focus-visible){outline:2px solid #8E9BE0;border-radius:6px}
 .last{text-align:center;font-size:12px;color:var(--sub);padding-top:14px}
 .sheet.ask{text-align:center}.ask h2{padding-top:12px}.ask p{color:var(--sub);padding:6px 0 20px}
 .two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:8px}
@@ -329,7 +330,7 @@ function sheet(){
   if(S.menu==='ask') return `<div class="dim" data-do="menu"></div><div class="sheet ask" role="dialog" aria-label="복원 확인"><h2>${esc(dayName(S.file.savedAt))} 백업으로 되살릴까요?</h2>
     <p>지금 있는 기록은 백업 파일의 기록(${S.file.count}건)으로 바뀌어요.</p><div class="two"><button id="noRestore" data-do="menu">취소</button><button id="yesRestore" data-do="restore">복원</button></div></div>`;
   let last=''; try{ last=dayName(+localStorage.getItem(LAST)||NaN); }catch{}
-  return `<div class="dim" data-do="menu"></div><div class="sheet" role="dialog" aria-label="백업과 복원">
+  return `<div class="dim" data-do="menu"></div><div class="sheet" id="sheet" tabindex="-1" role="dialog" aria-label="백업과 복원">
     <button class="act" id="backup" data-do="backup">${svg('M12 15V4M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',24)}<span><b>백업</b><small>기록을 파일로 저장해요</small></span></button>
     <label class="act">${svg('M12 4v11M8 11l4 4 4-4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',24)}<span><b>복원</b><small>백업 파일에서 기록을 되살려요</small></span><input type="file" id="restoreFile" data-in="file" accept=".json,application/json" aria-label="백업 파일 고르기"></label>
     <p class="last">${last?'마지막 백업 '+last:'아직 백업하지 않았어요'}</p></div>`;
@@ -449,7 +450,7 @@ const back=()=>go(S.view==='edit'?S.from||'home':'home',{draft:null,form:null});
 
 const acts={
   back:()=>{ if(!busy) back(); },
-  menu:()=>{ S.menu=S.menu?null:'menu'; S.file=null; S.cal=false; render(); document.getElementById(S.menu?'backup':'menuBtn')?.focus({preventScroll:true}); },
+  menu:()=>{ S.menu=S.menu?null:'menu'; S.file=null; S.cal=false; render(); document.getElementById(S.menu?'sheet':'menuBtn')?.focus({preventScroll:true}); },
   backup:()=>{ backup(); },
   restore:()=>{
     try{ store.replace(S.file.docs); }
