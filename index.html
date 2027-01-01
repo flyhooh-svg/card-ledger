@@ -83,6 +83,22 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .track i{display:block;height:100%;border-radius:4px}
 .item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:48px;text-align:start;border-bottom:1px solid var(--line);padding:8px 0;white-space:normal}
 .item span:nth-child(2){overflow-wrap:anywhere}.item span:last-child{font-weight:500}
+/* 내역을 왼쪽으로 밀어 지우기. --x는 밀린 거리(0~76) */
+.bar small{color:var(--sub);font-size:12px}
+.swipe{position:relative;overflow:hidden;margin-inline:calc(-1*var(--pad))}
+.swipe::after{content:"";position:absolute;inset:auto var(--pad) 0;height:1px;background:var(--line);pointer-events:none}
+.swipe .item{position:relative;background:var(--paper);border:0;padding:8px var(--pad) 9px calc(var(--pad) + var(--x,0)*28px/76);transform:translateX(calc(var(--x,0)*-1px));transition:transform .18s,padding .18s;touch-action:pan-y}
+.swipe .item>span:first-child{opacity:calc(1 - var(--x,0)/40);transition:opacity .18s}
+.swipe.open{--x:76}.swipe.drag .item,.swipe.drag .item>span{transition:none}
+.remove{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:56px;height:44px;isolation:isolate;color:var(--blue);font-size:12px;font-weight:600;visibility:hidden;transition:visibility .18s}
+.remove::before{content:"";position:absolute;inset:7px 0;border-radius:15px;background:var(--soft);z-index:-1}
+.open .remove,.drag .remove{visibility:visible}
+.swipe button:focus-visible{outline-offset:-3px}
+.foot.col{flex-direction:column;align-items:center}
+.receipt{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 2*var(--pad));background:var(--paper);border-block:1px solid var(--line);color:var(--sub);pointer-events:auto}
+.receipt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.receipt button{flex:none;min-width:64px;height:44px;color:var(--blue);font-weight:600;text-align:right}
+#app:has(.receipt){padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 .tag{display:inline-block;background:var(--soft);color:var(--blue);border-radius:6px;padding:0 6px;font-size:11px;line-height:18px;margin-left:6px;white-space:nowrap}
 .foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:20px 0 calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;background:linear-gradient(#FDFCFA00,var(--paper) 36%);pointer-events:none}
 .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 24px;border-radius:22px;background:var(--soft);color:var(--blue);font-size:14px;font-weight:600}
@@ -339,7 +355,7 @@ const noteBox=()=>`<div id="note" class="msg" role="status"${note?'':' hidden'}>
 function showNote(){ const n=document.getElementById('note'); if(n){ n.textContent=note; n.hidden=!note; } }
 const subHead=t=>`<div class="head"><button class="icon" id="back" data-do="back" aria-label="뒤로">${svg(I.left)}</button><h1>${esc(t)}</h1></div>`;
 const formHead=(t,act)=>`<div class="head form"><button class="cancel" id="back" data-do="back">취소</button><h1>${esc(t)}</h1><button class="save" id="save" data-do="${act}">저장</button></div>`;
-const addPill=(more='')=>`<div class="foot"><button class="pill" id="add" data-do="add">${svg(I.plus,16)}지출 적기</button>${more}</div>`;
+const addPill=(more='',above='')=>`<div class="foot${above?' col':''}">${above}<button class="pill" id="add" data-do="add">${svg(I.plus,16)}지출 적기</button>${more}</div>`;
 const WIDGET_BTN='<button class="pill widget" id="toWidget" data-do="widget"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="6" rx="1.8"/><rect x="2" y="11" width="5.5" height="5" rx="1.5"/><rect x="10.5" y="11" width="5.5" height="5" rx="1.5"/></svg>위젯에 반영</button>';
 const bigSum=n=>`<p class="sum${comma(n).length>11?' long':''}">${comma(n)}원</p>`;
 const cells=v=>`<span class="lump${size(v.lump)}${zero(v.lump)}">${comma(v.lump)}</span><span class="slash">/</span><span class="inst${size(v.inst)}${zero(v.inst)}">${comma(v.inst)}</span><span class="tot${size(v.lump+v.inst)}${zero(v.lump+v.inst)}">${comma(v.lump+v.inst)}</span>`;
@@ -473,9 +489,30 @@ function cardView(){
   const list=records.filter(r=>r.card===S.card&&share(r,S.y,S.m)>0).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
   return subHead(c?.id===PHONE.id?c.name:(c?.name||'')+'카드')+noteBox()+`<section class="plain" style="text-align:center">${cardPic(c,'big')}
     <h2>${title()} 지출</h2>${bigSum(v.lump+v.inst)}<p class="sub">일시불 ${comma(v.lump)} / 할부 ${comma(v.inst)}</p></section>
-  <section><div class="bar"><h2>내역</h2></div>${list.length?list.map(r=>{ const p=parts(r.date), k=(S.y*12+S.m)-(p.y*12+p.m)+1;
-    return `<button class="item" id="r-${esc(r.id)}" data-do="edit" data-v="${esc(r.id)}"><span class="sub">${p.m}/${p.d}</span><span>${esc(r.memo)}${r.months>1?`<span class="tag">${k===1?`할부 ${Number(r.months)}개월`:`할부 ${k}/${Number(r.months)}`}</span>`:''}</span><span>${comma(share(r,S.y,S.m))}</span></button>`; }).join(''):'<p class="sub">이 달에 적은 지출이 없어요.</p>'}</section>`+addPill();
+  <section><div class="bar"><h2>내역</h2>${list.length?'<small>왼쪽으로 밀면 삭제</small>':''}</div>${list.length?list.map(r=>{ const p=parts(r.date), k=(S.y*12+S.m)-(p.y*12+p.m)+1;
+    return `<div class="swipe${S.open===r.id?' open':''}" data-id="${esc(r.id)}"><button class="remove" id="x-${esc(r.id)}" data-do="remove" data-v="${esc(r.id)}" aria-label="${esc(r.memo)} 삭제">삭제</button><button class="item" id="r-${esc(r.id)}" data-do="edit" data-v="${esc(r.id)}"><span class="sub">${p.m}/${p.d}</span><span>${esc(r.memo)}${r.months>1?`<span class="tag">${k===1?`할부 ${Number(r.months)}개월`:`할부 ${k}/${Number(r.months)}`}</span>`:''}</span><span>${comma(share(r,S.y,S.m))}</span></button></div>`; }).join(''):'<p class="sub">이 달에 적은 지출이 없어요.</p>'}</section>`+addPill('',S.undo?`<div class="receipt"><span role="status">${esc(S.undo.label)}</span><button id="undo" data-do="undo">되돌리기</button></div>`:'');
 }
+function openRow(id){ S.open=id; for(const e of document.querySelectorAll('.swipe')){ e.classList.remove('drag'); e.style.removeProperty('--x'); e.classList.toggle('open',e.dataset.id===id); } }
+/* 옆으로 미는 것만 잡고, 위아래로 움직이면 화면 넘기기에 맡긴다. */
+let drag=null, swiped=false;
+app.addEventListener('pointerdown',e=>{
+  swiped=false; drag=null;
+  const item=e.target.closest('.swipe .item'); if(!item||busy||!e.isPrimary||e.button) return;
+  const row=item.parentElement; drag={row,item,x:e.clientX,y:e.clientY,from:row.classList.contains('open')?76:0,now:null};
+});
+app.addEventListener('pointermove',e=>{
+  if(!drag||!e.isPrimary) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(drag.now===null){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<8) return;
+    if(Math.abs(dy)>=Math.abs(dx)){ drag=null; return; }
+    if(S.open&&S.open!==drag.row.dataset.id) openRow(null);
+    swiped=true; drag.row.classList.add('drag'); try{ drag.item.setPointerCapture(e.pointerId); }catch{}
+  }
+  drag.now=Math.max(0,Math.min(76,drag.from-dx)); drag.row.style.setProperty('--x',drag.now);
+});
+const drop=e=>{ if(!drag||!e.isPrimary) return; const d=drag; drag=null; if(d.now!==null) openRow((d.from?d.now>52:d.now>24)?d.row.dataset.id:null); };
+app.addEventListener('pointerup',drop); app.addEventListener('pointercancel',drop);
 /* 직접 고른 값이 있으면 그것을, 없으면 글에서 읽은 값을 쓴다. */
 function resolved(){
   const d=S.draft, p=parseLine(d.text,settings.cards,parts(d.base));
@@ -532,7 +569,7 @@ function render(){
 }
 /* 적는 중인 화면은 다른 기기의 변경이 와도 다시 그리지 않는다. */
 function refresh(){ if(S.view==='home'||S.view==='card') render(); else showNote(); }
-function go(view,more){ Object.assign(S,{view,cal:false,menu:null,file:null,pad:null},more); if(!busy) note=''; render(); scrollTo(0,0); }
+function go(view,more){ Object.assign(S,{view,cal:false,menu:null,file:null,pad:null,open:null,undo:null},more); if(!busy) note=''; render(); scrollTo(0,0); }
 function openDraft(d){ go('edit',{from:S.view==='card'?'card':'home',draft:d}); if(!d.id) document.getElementById('text').focus(); }
 function shift(n){ const k=S.y*12+S.m-1+n; S.y=Math.floor(k/12); S.m=k%12+1; }
 const back=()=>go(S.view==='edit'?S.from||'home':'home',{draft:null,form:null});
@@ -587,6 +624,12 @@ const acts={
     if(!el.dataset.sure){ el.dataset.sure=1; el.textContent='한 번 더 누르면 삭제돼요'; return; }
     write(()=>db.doc('records/'+S.draft.id).delete(),back);
   },
+  remove:v=>{
+    const r=records.find(x=>x.id===v); if(!r) return;
+    const {id,...data}=r, label=(r.memo||r.cat)+(r.months>1?' 할부 모든 달에서 삭제됨':' '+comma(r.amount)+'원 삭제됨');
+    write(()=>db.doc('records/'+id).delete(),()=>{ S.open=null; S.undo={id,data,label}; render(); });
+  },
+  undo:()=>{ const u=S.undo; write(()=>db.doc('records/'+u.id).set(u.data),()=>{ S.undo=null; render(); }); },
   saveLimits:()=>{
     const limits={}; for(const k of LIMIT_CATS) limits[k]=Number(String(S.form[k]).replace(/\D/g,''))||0;
     write(()=>db.doc('settings/main').set({cards:settings.cards,limits,phone:true}),()=>{ settings={...settings,limits}; back(); });
@@ -602,6 +645,9 @@ const acts={
 app.addEventListener('click',e=>{ const b=e.target.closest('[data-do]');
   /* 숫자판 바깥을 누르면 닫기만 한다. */
   if(S.pad&&!e.target.closest('.pad,[data-do=pad]')){ if(!busy) closePad(); return; }
+  /* 밀고 난 손가락 떼기는 누르기가 아니다. 열린 줄이 있으면 내역을 눌러도 닫기만 한다. */
+  if(swiped&&e.detail&&e.target.closest('.swipe')&&b?.dataset.do!=='remove') return;
+  if(S.open&&b?.dataset.do!=='remove'){ openRow(null); if(e.target.closest('.swipe')) return; }
   if(b&&!b.disabled) acts[b.dataset.do](b.dataset.v,b); });
 app.addEventListener('change',e=>{ if(e.target.id==='restoreFile') pickFile(e.target.files[0]); });
 app.addEventListener('input',e=>{
